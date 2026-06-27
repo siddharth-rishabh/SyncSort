@@ -1,18 +1,38 @@
 import { NavLink } from 'react-router-dom'
-import { LayoutGrid, Users, Trash2, Mail } from 'lucide-react'
+import { LayoutGrid, Users, Trash2, Mail, AlertCircle } from 'lucide-react'
 
 const links = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutGrid },
-  { to: '/senders', label: 'Sender analysis', icon: Users },
-  { to: '/cleanup', label: 'Cleanup candidates', icon: Trash2 },
+  {
+    to: '/dashboard',
+    label: 'Dashboard',
+    icon: LayoutGrid,
+  },
+
+  {
+    to: '/review',
+    label: 'Review Queue',
+    icon: AlertCircle,
+  },
+
+  {
+    to: '/senders',
+    label: 'Sender analysis',
+    icon: Users,
+  },
+
+  {
+    to: '/cleanup',
+    label: 'Cleanup candidates',
+    icon: Trash2,
+  },
 ]
 
 export default function Sidebar() {
   return (
     <aside className="hidden md:flex w-60 shrink-0 flex-col bg-ink text-paper">
       <div className="flex items-center gap-2.5 px-6 py-6">
-        <div className="flex h-8 w-8 items-center justify-center rounded-sm border-2 border-paper/70 -rotate-3">
-          <Mail size={16} className="text-paper" />
+        <div className="flex h-8 w-8 items-center justify-center rounded-sm ">
+          <img src='/logo2.png' alt='logo' />
         </div>
         <div>
           <p className="font-display text-lg font-semibold leading-none">SyncSort</p>

@@ -22,15 +22,21 @@ dotenv.config();
 
 const app = express();
 
-app.use(cors());
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL,
+    credentials: true,
+  })
+);
 app.use(express.json());
 connectDB();
 
 const oauth2Client = new google.auth.OAuth2(
   process.env.GOOGLE_CLIENT_ID,
   process.env.GOOGLE_CLIENT_SECRET,
-  process.env.REDIRECT_URI,
+  process.env.REDIRECT_URI
 );
+
 
 app.get("/", (req, res) => {
   res.send("Server Running");
@@ -65,58 +71,61 @@ app.get("/auth/google/callback", async (req, res) => {
       version: "v2",
     });
 
-    const { data } =
-      await oauth2.userinfo.get();
+    const { data } = await oauth2.userinfo.get();
 
-    const user =
-      await User.findOneAndUpdate(
-        {
-          googleId: data.id,
-        },
-        {
-          googleId: data.id,
-          email: data.email,
-          name: data.name,
-          picture: data.picture,
-          refreshToken:
-            tokens.refresh_token,
-        },
-        {
-          upsert: true,
-          new: true,
-        }
-      );
+    const existingUser = await User.findOne({
+      googleId: data.id,
+    });
+
+    const user = await User.findOneAndUpdate(
+      {
+        googleId: data.id,
+      },
+      {
+        googleId: data.id,
+        email: data.email,
+        name: data.name,
+        picture: data.picture,
+        refreshToken:
+          tokens.refresh_token || existingUser?.refreshToken,
+      },
+      {
+        upsert: true,
+        new: true,
+      }
+    );
 
     const token = jwt.sign(
-  {
-    userId: user._id,
-    email: user.email,
-  },
-  process.env.JWT_SECRET,
-  {
-    expiresIn: "7d",
-  }
-);
+      {
+        userId: user._id,
+        email: user.email,
+      },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: "7d",
+      }
+    );
 
-res.json({
-  message: "Login Successful",
-  token,
-  user: {
-    id: user._id,
-    email: user.email,
-    name: user.name,
-    picture: user.picture,
-  },
-});
+    const params = new URLSearchParams({
+      token,
+      name: user.name,
+      email: user.email,
+      picture: user.picture || "",
+    });
+console.log("FRONTEND_URL =", process.env.FRONTEND_URL);
+    return res.redirect(
+      `${process.env.FRONTEND_URL}/auth/callback?${params.toString()}`
+    );
 
   } catch (error) {
-    console.log(error);
-    res.status(500).json(error);
+    console.error(error);
+    res.status(500).json({
+      message: error.message || "Something went wrong",
+    });
   }
 });
 
-app.get(
-  "/api/dashboard",
+app.get("/api/dashboard",
   authMiddleware,
   async (req, res) => {
     try {
@@ -176,13 +185,14 @@ app.get(
           safe++;
         }
 
-        topCandidates.push({
-          gmailId: email.gmailId,
-          subject: email.subject,
-          sender: email.sender,
-          date: email.date,
-          analysis,
-        });
+       topCandidates.push({
+  _id: email._id,
+  gmailId: email.gmailId,
+  subject: email.subject,
+  sender: email.sender,
+  date: email.date,
+  analysis,
+});
 
       });
 
@@ -267,10 +277,7 @@ async function getAllMessages(gmail) {
 app.get("/api/first-sync", authMiddleware, async (req, res) => {
   try {
 
-    const gmail = await getGmailClient(
-      oauth2Client,
-      req.user.userId
-    );
+    const gmail = await getGmailClient(req.user.userId);
 
     const allMessages =
       await getAllMessages(gmail);
@@ -341,33 +348,35 @@ app.get("/api/first-sync", authMiddleware, async (req, res) => {
             gmailId: email.data.id,
           },
           {
-            userId: user._id,
+            $set: {
+              userId: user._id,
 
-            gmailId: email.data.id,
+              gmailId: email.data.id,
 
-            threadId:
-              email.data.threadId,
+              threadId:
+                email.data.threadId,
 
-            threadSize: 1,
+              threadSize: 1,
 
-            internalDate: Number(
-              email.data.internalDate
-            ),
+              internalDate: Number(
+                email.data.internalDate
+              ),
 
-            labels:
-              email.data.labelIds || [],
+              labels:
+                email.data.labelIds || [],
 
-            sender,
+              sender,
 
-            subject:
-              subjectHeader?.value || "",
+              subject:
+                subjectHeader?.value || "",
 
-            snippet,
+              snippet,
 
-            date:
-              dateHeader?.value || "",
+              date:
+                dateHeader?.value || "",
 
-            category,
+              category,
+            },
           },
           {
             upsert: true,
@@ -471,16 +480,12 @@ function formatDateForGmail(timestamp) {
   return `${year}/${month}/${day}`;
 }
 
-app.get(
-  "/api/sync-new",
+app.get("/api/sync-new",
   authMiddleware,
   async (req, res) => {
     try {
 
-      const gmail = await getGmailClient(
-        oauth2Client,
-        req.user.userId
-      );
+    const gmail = await getGmailClient(req.user.userId);
 
       const user = await User.findById(
         req.user.userId
@@ -616,6 +621,7 @@ app.get(
     }
   }
 );
+
 const GARBAGE_SENDERS = {
   "unstop.news": 95,
   "jobslooker.com": 90,
@@ -679,7 +685,7 @@ app.post("/api/trash-sender",authMiddleware, async (req, res) => {
       });
     }
 
-    const gmail = await getGmailClient(oauth2Client, req.user.userId);
+      const gmail = await getGmailClient(req.user.userId);
 
     const user = await User.findById(
   req.user.userId
@@ -852,6 +858,56 @@ app.get("/api/review/:sender",
   }
 );
 
+app.get("/api/review",
+  authMiddleware,
+  async (req, res) => {
+    try {
+      const user = await User.findById(
+        req.user.userId
+      );
+
+      const emails = await Email.find({
+        userId: user._id,
+        isTrashed: false,
+      }).sort({
+        internalDate: -1,
+      });
+
+      const senderStats = {};
+
+      emails.forEach((email) => {
+        senderStats[email.sender] =
+          (senderStats[email.sender] || 0) + 1;
+      });
+
+      const reviewEmails = emails
+        .map((email) => ({
+          _id: email._id,
+          gmailId: email.gmailId,
+          subject: email.subject,
+          sender: email.sender,
+          date: email.date,
+          labels: email.labels,
+          analysis: analyzeEmail(
+            email,
+            senderStats
+          ),
+        }))
+        .filter(
+          (email) =>
+            email.analysis.status ===
+            "review"
+        );
+
+      res.json(reviewEmails);
+
+    } catch (error) {
+      console.log(error);
+      res.status(500).json(error);
+    }
+  }
+);
+
 app.post("/api/trash-selected",
   authMiddleware,
   async (req, res) => {
@@ -865,7 +921,7 @@ app.post("/api/trash-selected",
         });
       }
 
-      const gmail = await getGmailClient(oauth2Client, req.user.userId);
+      const gmail = await getGmailClient(req.user.userId);
 
       const user = await User.findById(
         req.user.userId
@@ -956,6 +1012,7 @@ app.get("/api/email/:id",
         labels: email.labels,
         category: email.category,
         isTrashed: email.isTrashed,
+        body: email.body,
         analysis,
       });
 
@@ -971,6 +1028,8 @@ app.get("/api/email/:id",
   }
 );
 
-app.listen(5000, () => {
-  console.log("Server running on port 5000");
+app.listen(process.env.PORT || 5000, () => {
+  console.log(
+    `Server running on port ${process.env.PORT || 5000}`
+  );
 });

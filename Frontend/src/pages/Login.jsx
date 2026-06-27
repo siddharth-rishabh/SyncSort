@@ -5,8 +5,10 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center bg-ink px-4">
       <div className="w-full max-w-md">
         <div className="flex items-center justify-center gap-2.5 mb-8">
-          <div className="flex h-9 w-9 items-center justify-center rounded-sm border-2 border-paper -rotate-3">
-            <span className="font-display text-sm font-bold text-paper">S</span>
+          <div className="flex h-9 w-9 items-center justify-center rounded-sm -rotate-3">
+            <span className="font-display text-sm font-bold text-paper">
+              <img src="/logo2.png" alt="logo" />
+            </span>
           </div>
           <p className="font-display text-xl font-semibold text-paper">SyncSort</p>
         </div>

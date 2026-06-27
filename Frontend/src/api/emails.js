@@ -14,3 +14,8 @@ export const trashSender = (sender) =>
 
 export const trashSelected = (emailIds) =>
   axiosClient.post('/api/trash-selected', { emailIds }).then((r) => r.data)
+
+export const getReviewQueue = () =>
+  axiosClient
+    .get("/api/review")
+    .then((r) => r.data);

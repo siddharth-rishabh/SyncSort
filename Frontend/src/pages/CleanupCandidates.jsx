@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ShieldAlert, Trash2 } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { ShieldAlert, Trash2, Eye } from 'lucide-react'
 import { getCleanupCandidates, trashSender } from '../api/emails.js'
 import { useToast } from '../context/ToastContext.jsx'
 import PageHeader from '../components/layout/PageHeader.jsx'
@@ -15,6 +16,7 @@ function scoreColor(score) {
 }
 
 export default function CleanupCandidates() {
+  const navigate = useNavigate()
   const { showToast } = useToast()
   const [candidates, setCandidates] = useState([])
   const [loading, setLoading] = useState(true)
@@ -89,15 +91,34 @@ export default function CleanupCandidates() {
                     <td className="px-5 py-3 text-ink/85 font-medium">{c.sender}</td>
                     <td className="px-5 py-3 text-right font-mono text-ink/60">{c.count}</td>
                     <td className={`px-5 py-3 text-right font-mono font-semibold ${scoreColor(c.garbageScore)}`}>{c.garbageScore}</td>
-                    <td className="px-5 py-3 text-right">
-                      <button
-                        disabled={busySender === c.sender}
-                        onClick={() => setTarget(c.sender)}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-ink/15 px-2.5 py-1.5 text-xs font-medium text-ink hover:border-stamp-red hover:text-stamp-red transition-colors disabled:opacity-40"
-                      >
-                        <Trash2 size={13} /> Trash all
-                      </button>
-                    </td>
+                  <td className="px-5 py-3 text-right">
+  <div className="flex justify-end gap-2">
+
+    <button
+      onClick={() =>
+        navigate(
+          `/senders/${encodeURIComponent(
+            c.sender
+          )}`
+        )
+      }
+      className="inline-flex items-center gap-1.5 rounded-md border border-ink/15 px-2.5 py-1.5 text-xs font-medium text-ink hover:border-sky-500 hover:text-sky-600 transition-colors"
+    >
+      <Eye size={13} />
+      View Emails
+    </button>
+
+    <button
+      disabled={busySender === c.sender}
+      onClick={() => setTarget(c.sender)}
+      className="inline-flex items-center gap-1.5 rounded-md border border-ink/15 px-2.5 py-1.5 text-xs font-medium text-ink hover:border-stamp-red hover:text-stamp-red transition-colors disabled:opacity-40"
+    >
+      <Trash2 size={13} />
+      Trash All
+    </button>
+
+  </div>
+</td>
                   </tr>
                 ))}
               </tbody>

@@ -82,7 +82,7 @@ export default function EmailDetail() {
 
       <div className="flex flex-wrap items-center gap-2 mb-6">
         <StatusStamp status={email.analysis.status} size="md" />
-        <span className="font-mono text-xs text-ink/45">score {email.analysis.score} · {email.analysis.confidence} confidence</span>
+        <span className="font-mono text-xs text-ink/45">score: {email.analysis.score} · {email.analysis.confidence} confidence</span>
         {email.isTrashed && (
           <span className="font-mono text-xs uppercase tracking-wider text-stamp-red/80">already trashed</span>
         )}
@@ -92,7 +92,15 @@ export default function EmailDetail() {
         <h2 className="font-display text-sm font-semibold text-ink mb-2">Snippet</h2>
         <p className="text-sm text-ink/70 leading-relaxed">{email.snippet || 'No preview available.'}</p>
       </div>
+<div className="rounded-lg border border-ink/10 bg-white/60 p-5 shadow-card mb-5">
+  <h2 className="font-display text-sm font-semibold text-ink mb-2">
+    Email Content
+  </h2>
 
+  <div className="text-sm text-ink/70 whitespace-pre-wrap leading-relaxed max-h-[500px] overflow-y-auto">
+    {email.body || "Full email body not available."}
+  </div>
+</div>
       {email.labels?.length > 0 && (
         <div className="rounded-lg border border-ink/10 bg-white/60 p-5 shadow-card mb-5">
           <h2 className="font-display text-sm font-semibold text-ink mb-3 flex items-center gap-1.5">
@@ -114,8 +122,36 @@ export default function EmailDetail() {
           Red bars push toward "safe to clear out". Sage bars protect the email from cleanup.
         </p>
         <div className="h-64">
-          <ScoreBreakdownChart reasons={email.analysis.reasons} />
-        </div>
+  <ScoreBreakdownChart reasons={email.analysis.reasons} />
+</div>
+
+<div className="mt-6 border-t border-ink/10 pt-4">
+  <h3 className="font-display text-sm font-semibold mb-3">
+    Score Breakdown
+  </h3>
+
+  <div className="space-y-2">
+    {email.analysis.reasons?.map((reason, index) => (
+      <div
+        key={index}
+        className="flex justify-between items-center text-sm"
+      >
+        <span>{reason.type}</span>
+
+        <span
+          className={`font-semibold ${
+            reason.points > 0
+              ? "text-stamp-red"
+              : "text-green-600"
+          }`}
+        >
+          {reason.points > 0 ? "+" : ""}
+          {reason.points}
+        </span>
+      </div>
+    ))}
+  </div>
+</div>
       </div>
 
       <ConfirmDialog

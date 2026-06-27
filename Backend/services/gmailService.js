@@ -1,26 +1,28 @@
 const { google } = require("googleapis");
 const User = require("../models/User");
 
-const getGmailClient = async (oauth2Client, userId) => {
-
-  const user = await User.findById(
-  userId
-);
+const getGmailClient = async (userId) => {
+  const user = await User.findById(userId);
 
   if (!user) {
     throw new Error("User not found");
   }
 
-  oauth2Client.setCredentials({
+  const client = new google.auth.OAuth2(
+    process.env.GOOGLE_CLIENT_ID,
+    process.env.GOOGLE_CLIENT_SECRET,
+    process.env.REDIRECT_URI
+  );
+
+  client.setCredentials({
     refresh_token: user.refreshToken,
   });
 
-  const gmail = google.gmail({
+  return google.gmail({
     version: "v1",
-    auth: oauth2Client,
+    auth: client,
   });
-
-  return gmail;
 };
 
 module.exports = getGmailClient;
+
